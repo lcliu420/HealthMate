@@ -3,7 +3,7 @@ export const weekdays = ['周一','周二','周三','周四','周五','周六','
 export type Meal = { time: string; slot: string; food: string; kcal: number | null; macros: [number,number,number] | null; source: string }
 export type Day = { meals: Meal[]; activity?: { name: string; duration: number; time: string } }
 export const people = [
-  { name:'林知夏', initial:'夏', goal:'保持体重', height:168, age:28, target:60, weights:[62.4,62.1,62.2,61.8,62,61.7,61.8], targets:[1900,95,65,235], preference:'偏爱清淡口味', diet:'午餐选择谷物、蔬菜与蛋白质的组合', move:'傍晚安排一次户外步行' },
+  { name:'lcliu', initial:'夏', goal:'保持体重', height:168, age:28, target:60, weights:[62.4,62.1,62.2,61.8,62,61.7,61.8], targets:[1900,95,65,235], preference:'偏爱清淡口味', diet:'午餐选择谷物、蔬菜与蛋白质的组合', move:'傍晚安排一次户外步行' },
   { name:'陈舟', initial:'舟', goal:'增肌', height:178, age:31, target:75, weights:[72,72.2,72.1,72.4,72.3,72.6,72.5], targets:[2400,125,80,295], preference:'习惯下班后训练', diet:'训练日安排规律的正餐', move:'下班后安排力量训练' }
 ]
 const meal=(time:string,slot:string,food:string,kcal:number|null,macros:Meal['macros'],source='食物数据库'):Meal=>({time,slot,food,kcal,macros,source})
