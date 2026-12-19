@@ -1,17 +1,21 @@
-# Python虚拟环境
+# Python 虚拟环境
 .venv/
 venv/
 
-# Python缓存
+# Python 缓存
 __pycache__/
 *.pyc
 
-# API Key及环境变量
+# 前端依赖与 Demo 构建产物
+node_modules/
+/demo/dist/
+
+# API Key 和环境变量
 .env
 .env.*
 !.env.example
 
-# IDE配置
+# IDE 配置
 .vscode/
 .idea/
 
@@ -28,7 +32,7 @@ models/
 chroma_db/
 faiss_index/
 
-# 私人健康数据（如有）
+# 私人健康数据
 private_data/
 patient_records/
 
