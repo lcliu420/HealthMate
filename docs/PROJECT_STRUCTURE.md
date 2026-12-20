@@ -33,6 +33,7 @@ HealthMate/
 app/api/
 └── v1/
     └── endpoints/
+        ├── health.py        # 应用存活与数据库就绪检查（M1）
         ├── auth.py          # 注册、登录、JWT 刷新、退出
         ├── conversation.py  # 通用对话接口及兼容入口
         ├── agent.py         # SSE Agent 会话、工具、子代理和 MCP
@@ -89,6 +90,8 @@ app/database/
 ├── __init__.py
 ├── models.py
 ├── session.py
+├── clients.py              # Redis、Milvus 基础连接工厂（M1）
+├── health.py               # PostgreSQL、Redis、Milvus 健康探测（M1）
 ├── conversation_repository.py
 ├── document_repository.py
 ├── evaluation_repository.py
@@ -264,6 +267,7 @@ app/security/
         └── rails/
 
 app/main.py
+app/__main__.py             # 本机开发启动入口（M1）
 ```
 
 入口管理 FastAPI 应用、路由、中间件、异常处理和生命周期。安全模块保持 CookHero 的 JWT、输入校验、提示词风险检测、NeMo Guardrails、Redis 限流、脱敏和审计分层。工具调用执行时另核对选择及业务权限。

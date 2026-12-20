@@ -1,0 +1,13 @@
+# 本地开发默认值，环境变量或根目录 .env 可覆盖。
+postgres_host: 127.0.0.1
+postgres_port: 5432
+postgres_db: healthmate
+postgres_user: healthmate
+redis_host: 127.0.0.1
+redis_port: 6379
+milvus_host: 127.0.0.1
+milvus_port: 19530
+backend_host: 127.0.0.1
+backend_port: 8000
+frontend_port: 5174
+connection_timeout: 3

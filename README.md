@@ -71,9 +71,97 @@ HealthMate 面向有减脂、增肌或保持体重目标的用户，提供电脑
 
 ## 项目状态
 
-M0 设计评审已通过，下一阶段为 M1 本机工程与公共基础。具体依赖版本及运行配置在实施阶段验证。第一期按本机运行、调用真实云端模型 API 验收，待实现可运行版本后补充安装、配置、启动和验证命令。
+M0 设计评审已通过，M1 本机工程与公共基础正在实施。M1.1 已提供前后端工程、基础设施 Compose 配置和健康检查接口。账号、JWT、外发授权及安全机制随 M1.2 实施。第一期按本机运行、调用真实云端模型 API 验收。
 
 现有 [静态 Demo](demo/) 作为页面参考保留。其虚构数据和示例页面不作为第一期业务交付或验收证明。
+
+## 本机开发环境（M1.1）
+
+### 环境要求
+
+- Python 3.12（已验证 3.12.7）与 Node.js 22（已验证 22.14.0、npm 10.9.2）。
+- Docker Desktop（Linux 容器、Compose V2）用于 PostgreSQL、Redis、Milvus、MinIO、etcd。前后端使用本机进程。
+- Windows 下建议为 Docker Desktop 的磁盘映像预留足够的 D 盘空间，默认容器数据保存于 `deployments/volumes/`。
+
+### 1. 配置环境变量
+
+在项目根目录运行以下 PowerShell 命令，随后编辑 `.env`，分别设置 `POSTGRES_PASSWORD`、`REDIS_PASSWORD` 和 `MINIO_ROOT_PASSWORD`。MinIO 用户名至少 3 个字符，密码至少 8 个字符。
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+`config.yml` 保存非敏感默认配置，根目录 `.env` 与操作系统环境变量可覆盖同名配置，其中环境变量优先。涉及前后端和 Docker 的端口变更统一在 `.env` 设置。真实凭据和本地数据均已加入 Git 忽略规则。未填写密码时可以独立运行前后端存活检查，Docker Compose 启动要求填好密码。
+
+### 2. 启动 Docker 基础设施（待实际运行验证）
+
+| 服务 | 固定镜像版本 | 本机端口 | 持久化目录 |
+| --- | --- | --- | --- |
+| PostgreSQL | `16.9-alpine` | 5432 | `volumes/postgres` |
+| Redis | `7.4.5-alpine` | 6379 | `volumes/redis` |
+| Milvus Standalone | `v2.5.17` | 19530、9091 | `volumes/milvus` |
+| MinIO | `RELEASE.2024-05-28T17-19-04Z`（本地源码构建） | Docker 内部 9000 | `volumes/minio` |
+| etcd | `v3.5.18` | Docker 内部 2379 | `volumes/etcd` |
+
+Milvus、MinIO 和 etcd 的版本组合参考 [Milvus 官方 Compose 配置](https://github.com/milvus-io/milvus/blob/v2.5.18/deployments/docker/standalone/docker-compose.yml)。PyMilvus 采用与 Milvus 相同的版本。PostgreSQL、Redis、Milvus 只向本机回环地址开放端口。
+
+MinIO 的历史镜像在 Docker Hub 与 Quay 已无法获取，Compose 通过 `deployments/minio/Dockerfile` 从 [官方固定版本源码](https://github.com/minio/minio/tree/f79a4ef4d0dc3e6562cad0d1d1db674bc8c75531) 构建本地镜像，并校验提交号。首次构建需要下载基础镜像、源码及 Go 模块。当前仅核对了源码和基础镜像可用性，Docker 构建及运行仍待验证。
+
+Docker 环境准备完成后，在项目根目录执行以下命令。
+
+```powershell
+docker compose --env-file .env -f deployments/docker-compose.yml config --quiet
+docker compose --env-file .env -f deployments/docker-compose.yml up -d --build --wait --wait-timeout 180
+docker compose --env-file .env -f deployments/docker-compose.yml ps
+```
+
+如需停止基础设施但保留数据，可执行以下命令。
+
+```powershell
+docker compose --env-file .env -f deployments/docker-compose.yml stop
+```
+
+容器重启验证时，在写入测试记录后执行 `docker compose --env-file .env -f deployments/docker-compose.yml restart`，待服务状态恢复 healthy 后重新查询原测试数据。持久化测试与真实服务连接检查安排在 Docker 环境就绪时执行。
+
+### 3. 启动后端
+
+在项目根目录执行以下命令。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m app
+```
+
+- API 文档：<http://127.0.0.1:8000/docs>
+- 存活检查：<http://127.0.0.1:8000/api/v1/health>，HTTP 200 表示 FastAPI 正常运行。
+- 依赖就绪检查：<http://127.0.0.1:8000/api/v1/health/ready>，实际探测 PostgreSQL、Redis 和 Milvus。全都可用时返回 HTTP 200；任一不可用时返回 HTTP 503，显示各服务状态。
+
+### 4. 启动正式前端
+
+在另一个终端从项目根目录执行以下命令。
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+正式前端地址为 <http://127.0.0.1:5174/>。页面显示本机开发环境和真实后端连接状态，点击“重新检查”可重新请求后端。Vite 开发及预览服务器通过 `/api` 代理连接 FastAPI。
+
+### 5. 开发自测
+
+```powershell
+# 项目根目录
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pip check
+
+# 正式前端
+cd frontend
+npm run build
+```
+
+启动前后端后可通过 `Invoke-RestMethod http://127.0.0.1:5174/api/v1/health` 检查前端代理与后端连通。Docker 未启动时，存活检查仍返回 HTTP 200，依赖就绪接口会返回真实的不可用状态。
 
 ## 文档入口
 
